@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+
+<title>Boarding Scanner</title>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<style>
+    body {
+        margin: 0;
+        background: black;
+        color: white;
+        font-family: Arial, sans-serif;
+        overflow: hidden;
+    }
+
+    #reader {
+        width: 100vw;
+        height: 100vh;
+    }
+
+    #overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 120, 0, 0.95);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        font-size: 3rem;
+        font-weight: bold;
+        z-index: 999;
+        text-align: center;
+    }
+</style>
+</head>
+
+<body>
+
+<div id="reader"></div>
+
+<div id="overlay">
+    ✈️<br>
+    Welkom aan boord
+</div>
+
+<audio id="beep">
+    <source src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg" type="audio/ogg">
+</audio>
+
+<script>
+
+const overlay = document.getElementById("overlay");
+const beep = document.getElementById("beep");
+
+let scanningPaused = false;
+
+function success(decodedText, decodedResult) {
+
+    if (scanningPaused) return;
+
+    scanningPaused = true;
+
+    console.log("Barcode:", decodedText);
+
+    // Geluid
+    beep.play();
+
+    // Trillen
+    if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200]);
+    }
+
+    // Overlay tonen
+    overlay.style.display = "flex";
+
+    // Na 2 sec terug
+    setTimeout(() => {
+        overlay.style.display = "none";
+        scanningPaused = false;
+    }, 2000);
+}
+
+const html5QrCode = new Html5Qrcode("reader");
+
+Html5Qrcode.getCameras().then(devices => {
+
+    if (devices && devices.length) {
+
+        html5QrCode.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: {
+                    width: 300,
+                    height: 150
+                },
+                formatsToSupport: [
+                    Html5QrcodeSupportedFormats.CODE_128,
+                    Html5QrcodeSupportedFormats.EAN_13,
+                    Html5QrcodeSupportedFormats.EAN_8,
+                    Html5QrcodeSupportedFormats.CODE_39
+                ]
+            },
+            success
+        );
+    }
+});
+
+</script>
+
+</body>
+</html>
